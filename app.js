@@ -50,12 +50,12 @@ const W={
 /* ---------- Sheets ---------- */
 const colName=i=>{let s='';i++;while(i>0){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s};
 const colIdx=s=>{let n=0;for(const c of s)n=n*26+c.charCodeAt(0)-64;return n-1};
-const S={rows:50,cols:12,data:{},sel:'A1',made:false,
+const S={rows:50,cols:12,data:{},style:{},rng:null,sel:'A1',made:false,
  init(){if(!this.made){this.made=true;this.build()}},
  build(){const g=$('grid');let h='<tr><th class="rh"></th>';for(let c=0;c<this.cols;c++)h+='<th>'+colName(c)+'</th>';h+='</tr>';
   for(let r=1;r<=this.rows;r++){h+='<tr><th class="rh">'+r+'</th>';for(let c=0;c<this.cols;c++)h+='<td data-id="'+colName(c)+r+'"><input></td>';h+='</tr>'}
   g.innerHTML=h;g.querySelectorAll('td').forEach(td=>{const i=td.firstChild,id=td.dataset.id;
-   i.onfocus=()=>{this.select(id);i.value=this.data[id]||''};i.onblur=()=>{this.data[id]=i.value;this.calc()};
+   i.onmousedown=e=>{if(e.shiftKey&&this.sel){this.rng=[this.sel,id];e.preventDefault();this.mark()}else this.rng=null};i.onfocus=()=>{if(!this.rng||this.rng[1]!==id)this.rng=null;this.select(id);i.value=this.data[id]||''};i.onblur=()=>{this.data[id]=i.value;this.calc()};
    i.onkeydown=e=>{if(e.key=='Enter'){e.preventDefault();i.blur();this.go(id,0,1)}else if(e.key=='Tab'){e.preventDefault();i.blur();this.go(id,e.shiftKey?-1:1,0)}else if(e.key=='ArrowDown'&&!e.shiftKey){this.go(id,0,1)}else if(e.key=='ArrowUp'){this.go(id,0,-1)}}});
   $('fxi').onkeydown=e=>{if(e.key=='Enter'){this.data[this.sel]=$('fxi').value;this.calc()}};this.calc()},
  go(id,dx,dy){const m=id.match(/([A-Z]+)(\d+)/);const c=colIdx(m[1])+dx,r=+m[2]+dy;const t=$('grid').querySelector('[data-id="'+colName(Math.max(0,c))+Math.max(1,r)+'"] input');if(t)t.focus()},
@@ -70,19 +70,28 @@ const S={rows:50,cols:12,data:{},sel:'A1',made:false,
   const R=(a,b)=>{const A=a.match(/([A-Z]+)(\d+)/),B=b.match(/([A-Z]+)(\d+)/);const out=[];for(let r=+A[2];r<=+B[2];r++)for(let c=colIdx(A[1]);c<=colIdx(B[1]);c++)out.push(self.val(colName(c)+r,stack));return out};
   const V=id=>self.val(id,stack);const names=Object.keys(fns);
   const r=new Function('R','V',...names,'return ('+js+')')(R,V,...names.map(n=>fns[n]));return typeof r=='number'&&!isFinite(r)?'#DIV/0':r}catch(e){return '#ERR'}},
- calc(){$('grid').querySelectorAll('td').forEach(td=>{const id=td.dataset.id,i=td.firstChild;if(document.activeElement===i)return;const raw=this.data[id];i.value=raw===undefined?'':(typeof raw=='string'&&raw[0]=='=')?this.val(id,[]):raw})},
+ fmt(v,nf){if(!nf||typeof v!='number'||!isFinite(v))return v;const p=nf.endsWith('%');if(p)v*=100;const d=(nf.split('.')[1]||'').replace('%','').length;return v.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d,useGrouping:nf.includes(',')})+(p?'%':'')},
+ calc(){$('grid').querySelectorAll('td').forEach(td=>{const id=td.dataset.id,i=td.firstChild;const s=this.style[id]||{};
+   i.style.fontWeight=s.b?'bold':'';i.style.fontStyle=s.i?'italic':'';i.style.color=s.c||'';i.style.textAlign=s.al||'';td.style.background=s.bg||'';td.style.border=s.bd?'1px solid #000':'';
+   if(document.activeElement===i)return;const raw=this.data[id];let v=raw===undefined?'':(typeof raw=='string'&&raw[0]=='=')?this.val(id,[]):raw;if(typeof v=='string'&&v!==''&&!isNaN(v)&&raw[0]!='=')v=+v;i.value=this.fmt(v,s.nf)})},
+ cells(){const r=this.rng;if(!r)return[this.sel];const A=r[0].match(/([A-Z]+)(\d+)/),B=r[1].match(/([A-Z]+)(\d+)/);const c1=Math.min(colIdx(A[1]),colIdx(B[1])),c2=Math.max(colIdx(A[1]),colIdx(B[1])),r1=Math.min(+A[2],+B[2]),r2=Math.max(+A[2],+B[2]);const o=[];for(let y=r1;y<=r2;y++)for(let x=c1;x<=c2;x++)o.push(colName(x)+y);return o},
+ mark(){$('grid').querySelectorAll('td.sel').forEach(x=>x.classList.remove('sel'));this.cells().forEach(id=>{const td=$('grid').querySelector('[data-id="'+id+'"]');if(td)td.classList.add('sel')})},
+ st(k,v){const ids=this.cells();const first=this.style[ids[0]]||{};
+  ids.forEach(id=>{const s=this.style[id]=this.style[id]||{};
+   if(k=='b'||k=='i'||k=='bd')s[k]=!first[k];else if(k=='nf'&&v=='clear')delete this.style[id];else if(v===''&&k=='nf')delete s.nf;else s[k]=v});this.calc();this.mark()},
+ clearAll(){this.style={};this.calc()},
  fn(name){const id=this.sel;const m=id.match(/([A-Z]+)(\d+)/);const r=+m[2];if(r>1){this.data[id]='='+name+'('+m[1]+'1:'+m[1]+(r-1)+')';this.calc()}},
  add(k){if(k=='r')this.rows+=20;else this.cols+=4;this.build()},
  rtl(){const g=$('grid');g.style.direction=g.style.direction=='rtl'?'ltr':'rtl'},
  aoa(){const out=[];let mr=0,mc=0;for(const id in this.data){if(this.data[id]==='')continue;const m=id.match(/([A-Z]+)(\d+)/);mr=Math.max(mr,+m[2]);mc=Math.max(mc,colIdx(m[1])+1)}
   for(let r=1;r<=mr;r++){const row=[];for(let c=0;c<mc;c++)row.push(this.data[colName(c)+r]??'');out.push(row)}return out},
  open(){pick('.xlsx,.xls,.csv,.ods',(d)=>{if(!lib(window.XLSX,'Spreadsheet reader'))return;const wb=XLSX.read(d,{type:'array'});const ws=wb.Sheets[wb.SheetNames[0]];
-  const rng=XLSX.utils.decode_range(ws['!ref']||'A1');this.data={};this.rows=Math.max(50,rng.e.r+10);this.cols=Math.max(12,rng.e.c+3);
+  const rng=XLSX.utils.decode_range(ws['!ref']||'A1');this.data={};this.style={};this.rows=Math.max(50,rng.e.r+10);this.cols=Math.max(12,rng.e.c+3);
   for(let r=rng.s.r;r<=rng.e.r;r++)for(let c=rng.s.c;c<=rng.e.c;c++){const cell=ws[XLSX.utils.encode_cell({r,c})];if(!cell)continue;this.data[colName(c)+(r+1)]=cell.f?'='+cell.f:(cell.v??'')}
   this.build();msg('Opened '+wb.SheetNames[0])})},
  save(){if(!lib(window.XLSX,'Spreadsheet writer'))return;const ws={};let mr=0,mc=0;
   for(const id in this.data){const raw=this.data[id];if(raw===''||raw===undefined)continue;const m=id.match(/([A-Z]+)(\d+)/);const c=colIdx(m[1]),r=+m[2]-1;mr=Math.max(mr,r);mc=Math.max(mc,c);
-   const a=XLSX.utils.encode_cell({r,c});if(typeof raw=='string'&&raw[0]=='='){const v=this.val(id,[]);ws[a]={f:raw.slice(1),t:typeof v=='number'?'n':'s',v}}else ws[a]=(typeof raw=='number'||(raw!==''&&!isNaN(raw)))?{t:'n',v:+raw}:{t:'s',v:String(raw)}}
+   const a=XLSX.utils.encode_cell({r,c});if(typeof raw=='string'&&raw[0]=='='){const v=this.val(id,[]);ws[a]={f:raw.slice(1),t:typeof v=='number'?'n':'s',v}}else ws[a]=(typeof raw=='number'||(raw!==''&&!isNaN(raw)))?{t:'n',v:+raw}:{t:'s',v:String(raw)};const nf=(this.style[id]||{}).nf;if(nf&&ws[a].t=='n')ws[a].z=nf}
   ws['!ref']=XLSX.utils.encode_range({s:{r:0,c:0},e:{r:mr,c:mc}});const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Sheet1');XLSX.writeFile(wb,'spreadsheet.xlsx');msg('Saved spreadsheet.xlsx')},
  csv(){const rows=this.aoa();const q=c=>/[",\n]/.test(c)?'"'+String(c).replace(/"/g,'""')+'"':c;const t=rows.map((r,ri)=>r.map((c,ci)=>q(typeof c=='string'&&c[0]=='='?this.val(colName(ci)+(ri+1),[]):c)).join(',')).join('\n');dl(new Blob(['\ufeff'+t],{type:'text/csv;charset=utf-8'}),'spreadsheet.csv')}
 };
