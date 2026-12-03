@@ -66,7 +66,7 @@ const S={rows:50,cols:12,data:{},sel:'A1',made:false,
   const fns={SUM:(...a)=>num(a).reduce((x,y)=>x+y,0),AVERAGE:(...a)=>{const n=num(a);return n.length?n.reduce((x,y)=>x+y,0)/n.length:0},MIN:(...a)=>Math.min(...num(a)),MAX:(...a)=>Math.max(...num(a)),COUNT:(...a)=>num(a).length,IF:(c,a,b)=>c?a:b,ROUND:(x,n=0)=>Math.round(x*10**n)/10**n,ABS:Math.abs,CONCAT:(...a)=>a.flat(9).join('')};
   const parts=f.split(/("[^"]*")/);const js=parts.map(p=>{if(p[0]=='"')return p;
    return p.replace(/\$/g,'').replace(/<>/g,'!=').replace(/([^<>!=])=(?!=)/g,'$1==').replace(/\^/g,'**')
-    .replace(/\b([A-Z]{1,2}\d+):([A-Z]{1,2}\d+)\b/g,'R("$1","$2")').replace(/\b([A-Z]{1,2}\d+)\b(?!\()/g,'V("$1")')}).join('');
+    .replace(/\b([A-Z]{1,2}\d+):([A-Z]{1,2}\d+)\b|\b([A-Z]{1,2}\d+)\b(?!\()/g,(m,a,b,c)=>c?'V("'+c+'")':'R("'+a+'","'+b+'")')}).join('');
   const R=(a,b)=>{const A=a.match(/([A-Z]+)(\d+)/),B=b.match(/([A-Z]+)(\d+)/);const out=[];for(let r=+A[2];r<=+B[2];r++)for(let c=colIdx(A[1]);c<=colIdx(B[1]);c++)out.push(self.val(colName(c)+r,stack));return out};
   const V=id=>self.val(id,stack);const names=Object.keys(fns);
   const r=new Function('R','V',...names,'return ('+js+')')(R,V,...names.map(n=>fns[n]));return typeof r=='number'&&!isFinite(r)?'#DIV/0':r}catch(e){return '#ERR'}},
