@@ -9,14 +9,14 @@ A free, open-source Office-style suite that runs entirely in your browser: **Wri
 | App | Edit | Open | Save |
 |---|---|---|---|
 | Writer (Word-like) | bold, italic, underline, headings, lists, colours, alignment, tables, images, RTL/LTR per paragraph | .docx, .html, .txt | .docx, .html, print to PDF |
-| Sheets (Excel-like) | grid, formulas (`+ - * / ^`, `SUM AVERAGE MIN MAX COUNT IF ROUND ABS CONCAT`, ranges), RTL sheet | .xlsx, .xls, .csv, .ods | .xlsx (with formulas), .csv |
+| Sheets (Excel-like) | grid, cell styling (bold, italic, text and fill colour, alignment, borders, number formats; select a range with shift+click), formulas (`+ - * / ^`, `SUM AVERAGE MIN MAX COUNT IF ROUND ABS CONCAT`, ranges), RTL sheet | .xlsx, .xls, .csv, .ods | .xlsx (with formulas), .csv |
 | Slides (PowerPoint-like) | title and bullet text, background and text colour, image, RTL, reorder, present mode | .pptx (text only) | .pptx |
 
 Interface language: English or Arabic.
 
 ## Honest limits
 
-This is a lightweight editor, not a clone of Microsoft Office. Complex layouts, charts, pivot tables, tracked changes, animations and embedded objects are not supported. Opening a .docx keeps headings, lists, tables, bold/italic and images; fancy formatting can be lost. Opening a .pptx imports text only. Check important files after saving.
+This is a lightweight editor, not a clone of Microsoft Office. Cell styles are not written into .xlsx files yet (the free SheetJS edition cannot), only number formats are. Complex layouts, charts, pivot tables, tracked changes, animations and embedded objects are not supported. Opening a .docx keeps headings, lists, tables, bold/italic and images; fancy formatting can be lost. Opening a .pptx imports text only. Check important files after saving.
 
 ## Run it
 
