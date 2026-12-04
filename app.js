@@ -123,11 +123,26 @@ const P={s:[{t:'Presentation title',b:'Click to edit.\nAdd your points here.',bg
  show(){this.render()},
  cur(){return this.s[this.i]},
  store(){const c=this.cur();c.t=$('sT').innerText;c.b=$('sB').innerText},
- render(){const c=this.cur();$('sT').innerText=c.t;$('sB').innerText=c.b;const sl=$('slide');sl.style.background=c.bg;sl.style.color=c.fg;sl.dir=c.rtl?'rtl':'ltr';
+ render(){const c=this.cur();c.sh=c.sh||[];$('sT').innerText=c.t;$('sB').innerText=c.b;const sl=$('slide');sl.style.background=c.bg;sl.style.color=c.fg;sl.dir=c.rtl?'rtl':'ltr';
   let im=sl.querySelector('img');if(im)im.remove();if(c.img){im=document.createElement('img');im.src=c.img;im.style.cssText='max-height:35%;align-self:center';sl.appendChild(im)}
+  sl.querySelectorAll('.shp').forEach(e=>e.remove());c.sh.forEach((o,n)=>sl.appendChild(this.mk(o,n)));
   $('pbg').value=c.bg;$('pfg').value=c.fg;
   $('thumbs').innerHTML=this.s.map((x,n)=>'<div class="th'+(n==this.i?' on':'')+'" onclick="P.go('+n+')" style="background:'+x.bg+';color:'+x.fg+'"><b>'+esc(x.t).slice(0,40)+'</b><br>'+esc(x.b).slice(0,60)+'<small>'+(n+1)+'</small></div>').join('')},
- go(n){this.store();this.i=n;this.render()},
+ sel:-1,
+ shape(k){this.store();const c=this.cur();c.sh=c.sh||[];const o={k,x:30,y:35,w:k=='arr'?30:24,h:k=='arr'?14:k=='txt'?12:22,f:k=='txt'?null:$('pfill').value,t:k=='txt'?'Text':''};c.sh.push(o);this.sel=c.sh.length-1;this.render()},
+ fill(v){const o=this.cur().sh&&this.cur().sh[this.sel];if(o&&o.k!='txt'){o.f=v;this.render()}},
+ delShape(){const c=this.cur();if(this.sel>=0&&c.sh[this.sel]){c.sh.splice(this.sel,1);this.sel=-1;this.render()}},
+ mk(o,n){const d=document.createElement('div');d.className='shp '+o.k+(n==this.sel?' sel':'');const st=d.style;st.left=o.x+'%';st.top=o.y+'%';st.width=o.w+'%';st.height=o.h+'%';if(o.f)st.background=o.f;
+  const t=document.createElement('div');t.className='tx';t.textContent=o.t;t.dir='auto';d.appendChild(t);const rz=document.createElement('i');rz.className='rz';d.appendChild(rz);
+  const sl=$('slide');const pt=e=>{const r=sl.getBoundingClientRect();return[(e.clientX-r.left)/r.width*100,(e.clientY-r.top)/r.height*100]};
+  t.ondblclick=()=>{t.contentEditable='true';t.focus()};t.onblur=()=>{t.contentEditable='false';o.t=t.innerText};
+  d.onpointerdown=e=>{if(sl.classList.contains('pres')||t.isContentEditable)return;e.stopPropagation();const was=this.sel;this.sel=n;
+   sl.querySelectorAll('.shp').forEach((x,i)=>x.classList.toggle('sel',i==n));if(o.f)$('pfill').value=o.f;
+   const rs=e.target==rz,[sx,sy]=pt(e),ox=o.x,oy=o.y,ow=o.w,oh=o.h;d.setPointerCapture(e.pointerId);
+   d.onpointermove=m=>{const[px,py]=pt(m),dx=px-sx,dy=py-sy;if(rs){o.w=Math.max(3,ow+dx);o.h=Math.max(3,oh+dy);st.width=o.w+'%';st.height=o.h+'%'}else{o.x=Math.min(100-o.w,Math.max(0,ox+dx));o.y=Math.min(100-o.h,Math.max(0,oy+dy));st.left=o.x+'%';st.top=o.y+'%'}};
+   d.onpointerup=()=>{d.onpointermove=null;d.onpointerup=null}};
+  return d},
+ go(n){this.sel=-1;this.store();this.i=n;this.render()},
  add(){this.store();this.s.splice(this.i+1,0,{t:'New slide',b:'',bg:'#ffffff',fg:'#000000',rtl:this.cur().rtl,img:null});this.i++;this.render()},
  del(){if(this.s.length<2)return;this.s.splice(this.i,1);this.i=Math.max(0,this.i-1);this.render()},
  move(d){this.store();const j=this.i+d;if(j<0||j>=this.s.length)return;[this.s[this.i],this.s[j]]=[this.s[j],this.s[this.i]];this.i=j;this.render()},
@@ -141,12 +156,16 @@ const P={s:[{t:'Presentation title',b:'Click to edit.\nAdd your points here.',bg
   this.s.forEach(c=>{const sl=p.addSlide();sl.background={color:c.bg.replace('#','')};const col=c.fg.replace('#','');
    sl.addText(c.t,{x:.5,y:.3,w:9,h:1,fontSize:32,bold:true,color:col,rtlMode:c.rtl,align:c.rtl?'right':'left'});
    sl.addText(c.b.split('\n').filter(x=>x.trim()).map(l=>({text:l,options:{breakLine:true,bullet:true}})),{x:.5,y:1.4,w:9,h:c.img?2.4:3.8,fontSize:20,color:col,valign:'top',rtlMode:c.rtl,align:c.rtl?'right':'left'});
+   (c.sh||[]).forEach(o=>{const X=o.x/10,Y=o.y*.05625,W=o.w/10,H=o.h*.05625,ty=o.k=='txt'?'rect':o.k=='ell'?'ellipse':o.k=='arr'?'rightArrow':'rect';
+    const op={x:X,y:Y,w:W,h:H,fill:o.f?{color:o.f.replace('#','')}:{type:'none'},line:o.f?{color:o.f.replace('#',''),width:0}:{type:'none'}};
+    if(o.t){op.color=o.k=='txt'?col:'FFFFFF';op.fontSize=14;op.align='center';op.valign='middle';op.rtlMode=/[\u0600-\u06FF]/.test(o.t)}
+    sl.addText(o.t||'',Object.assign(op,{shape:p.ShapeType[ty]}))});
    if(c.img)sl.addImage({data:c.img,x:3.5,y:3.9,w:3,h:1.6,sizing:{type:'contain',w:3,h:1.6}})});
   p.writeFile({fileName:'presentation.pptx'});msg('Saved presentation.pptx')},
  open(){pick('.pptx',async d=>{if(!lib(window.JSZip,'Zip reader'))return;const z=await JSZip.loadAsync(d);
   const names=Object.keys(z.files).filter(n=>/^ppt\/slides\/slide\d+\.xml$/.test(n)).sort((a,b)=>+a.match(/\d+/)-+b.match(/\d+/));const out=[];
   for(const n of names){const x=new DOMParser().parseFromString(await z.file(n).async('string'),'application/xml');const paras=[...x.getElementsByTagName('a:p')].map(p=>[...p.getElementsByTagName('a:t')].map(t=>t.textContent).join('')).filter(t=>t.trim());
-   out.push({t:paras[0]||'',b:paras.slice(1).join('\n'),bg:'#ffffff',fg:'#000000',rtl:/[\u0600-\u06FF]/.test(paras.join('')),img:null})}
+   out.push({t:paras[0]||'',b:paras.slice(1).join('\n'),bg:'#ffffff',fg:'#000000',rtl:/[\u0600-\u06FF]/.test(paras.join('')),img:null,sh:[]})}
   if(out.length){this.s=out;this.i=0;this.render();msg('Opened '+out.length+' slides (text only; layout and images are not imported)')}else msg('No slides found')})}
 };
 function esc(s){return String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}
