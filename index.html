@@ -43,6 +43,10 @@ table.grid{border-collapse:collapse;table-layout:fixed;background:#fff}
 #sB{flex:1;font-size:clamp(14px,2.4vw,26px);outline:0;border:1px dashed #ccc;padding:4px;overflow:hidden;white-space:pre-wrap}
 #slide.pres{position:fixed;inset:0;width:100vw;aspect-ratio:auto;z-index:9;box-shadow:none}
 #slide.pres #sT,#slide.pres #sB{border:0}
+.shp{position:absolute;box-sizing:border-box;display:flex;align-items:center;justify-content:center;text-align:center;cursor:move;touch-action:none;font-size:clamp(10px,1.8vw,20px);overflow:visible}
+.shp.sel{outline:2px dashed var(--ac3)}.shp .rz{display:none;position:absolute;right:-6px;bottom:-6px;width:12px;height:12px;background:var(--ac3);cursor:nwse-resize;border-radius:2px}.shp.sel .rz{display:block}
+.shp .tx{outline:0;min-width:4px;white-space:pre-wrap}.shp.ell{border-radius:50%}.shp.arr{clip-path:polygon(0 35%,70% 35%,70% 0,100% 50%,70% 100%,70% 65%,0 65%)}
+#slide.pres .shp{cursor:default;outline:0!important}#slide.pres .rz{display:none!important}
 #msg{position:fixed;bottom:10px;inset-inline-start:10px;background:#222;color:#fff;padding:8px 12px;border-radius:6px;display:none;z-index:20}
 @media print{#top,.tb,#fx,#thumbs{display:none!important}#page{box-shadow:none;margin:0;padding:0}}
 </style>
@@ -69,7 +73,7 @@ table.grid{border-collapse:collapse;table-layout:fixed;background:#fff}
 <div id="thumbs"></div>
 <div style="flex:1;display:flex;flex-direction:column;min-width:0">
 <div class="tb"><button onclick="P.open()">Open .pptx</button><button onclick="P.save()">Save .pptx</button><span class="g"></span><button onclick="P.add()">+ Slide</button><button onclick="P.del()">Delete</button><button onclick="P.move(-1)">Up</button><button onclick="P.move(1)">Down</button><span class="g"></span>
-<input type="color" id="pbg" value="#ffffff" onchange="P.bg(this.value)" title="Background"><input type="color" id="pfg" value="#000000" onchange="P.fg(this.value)" title="Text colour"><button onclick="P.rtl()">RTL</button><button onclick="P.img()">Image</button><button onclick="P.present()">Present</button></div>
+<input type="color" id="pbg" value="#ffffff" onchange="P.bg(this.value)" title="Background"><input type="color" id="pfg" value="#000000" onchange="P.fg(this.value)" title="Text colour"><button onclick="P.rtl()">RTL</button><button onclick="P.img()">Image</button><span class="g"></span><button onclick="P.shape('rect')">Rectangle</button><button onclick="P.shape('ell')">Ellipse</button><button onclick="P.shape('arr')">Arrow</button><button onclick="P.shape('txt')">Text box</button><input type="color" id="pfill" value="#4472c4" onchange="P.fill(this.value)" title="Shape fill"><button onclick="P.delShape()">Delete shape</button><span class="g"></span><button onclick="P.present()">Present</button></div>
 <div id="stage"><div id="slide"><div id="sT" contenteditable="true" dir="auto"></div><div id="sB" contenteditable="true" dir="auto"></div></div></div></div></div>
 <div id="cm" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:30;align-items:center;justify-content:center"><div style="background:#fff;padding:12px;border-radius:8px;max-width:96vw"><canvas id="cv" width="720" height="420" style="max-width:100%"></canvas><div style="text-align:center;margin-top:8px"><button onclick="S.chartPng()">Download PNG</button> <button onclick="$('cm').style.display='none'">Close</button></div></div></div>
 <div id="msg"></div>
