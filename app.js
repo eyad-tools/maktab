@@ -164,9 +164,18 @@ const P={s:[{t:'Presentation title',b:'Click to edit.\nAdd your points here.',bg
   p.writeFile({fileName:'presentation.pptx'});msg('Saved presentation.pptx')},
  open(){pick('.pptx',async d=>{if(!lib(window.JSZip,'Zip reader'))return;const z=await JSZip.loadAsync(d);
   const names=Object.keys(z.files).filter(n=>/^ppt\/slides\/slide\d+\.xml$/.test(n)).sort((a,b)=>+a.match(/\d+/)-+b.match(/\d+/));const out=[];
-  for(const n of names){const x=new DOMParser().parseFromString(await z.file(n).async('string'),'application/xml');const paras=[...x.getElementsByTagName('a:p')].map(p=>[...p.getElementsByTagName('a:t')].map(t=>t.textContent).join('')).filter(t=>t.trim());
-   out.push({t:paras[0]||'',b:paras.slice(1).join('\n'),bg:'#ffffff',fg:'#000000',rtl:/[\u0600-\u06FF]/.test(paras.join('')),img:null,sh:[]})}
-  if(out.length){this.s=out;this.i=0;this.render();msg('Opened '+out.length+' slides (text only; layout and images are not imported)')}else msg('No slides found')})}
+  let SW=9144000,SH=5143500;try{const px=new DOMParser().parseFromString(await z.file('ppt/presentation.xml').async('string'),'application/xml');const sz=px.getElementsByTagName('p:sldSz')[0];if(sz){SW=+sz.getAttribute('cx')||SW;SH=+sz.getAttribute('cy')||SH}}catch(e){}
+  const KM={rect:'rect',roundRect:'rect',ellipse:'ell',rightArrow:'arr'};
+  for(const n of names){const x=new DOMParser().parseFromString(await z.file(n).async('string'),'application/xml');const sh=[],texts=[];
+   for(const sp of [...x.getElementsByTagName('p:sp')]){const geo=sp.getElementsByTagName('a:prstGeom')[0],off=sp.getElementsByTagName('a:off')[0],ext=sp.getElementsByTagName('a:ext')[0],spPr=sp.getElementsByTagName('p:spPr')[0];
+    const fillEl=spPr&&[...spPr.children].find(c=>c.tagName=='a:solidFill'),clr=fillEl&&fillEl.getElementsByTagName('a:srgbClr')[0];
+    const tx=[...sp.getElementsByTagName('a:p')].map(p=>[...p.getElementsByTagName('a:t')].map(t=>t.textContent).join('')).filter(t=>t.trim());
+    const k=geo&&KM[geo.getAttribute('prst')];
+    if(k&&clr&&off&&ext){sh.push({k,x:+off.getAttribute('x')/SW*100,y:+off.getAttribute('y')/SH*100,w:+ext.getAttribute('cx')/SW*100,h:+ext.getAttribute('cy')/SH*100,f:'#'+clr.getAttribute('val'),t:tx.join(' ')})}
+    else texts.push(...tx)}
+   const paras=texts;
+   out.push({t:paras[0]||'',b:paras.slice(1).join('\n'),bg:'#ffffff',fg:'#000000',rtl:/[\u0600-\u06FF]/.test(paras.join('')),img:null,sh})}
+  if(out.length){this.s=out;this.i=0;this.render();msg('Opened '+out.length+' slides (text and basic shapes; images and fonts are not imported)')}else msg('No slides found')})}
 };
 function esc(s){return String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}
 $('sT').addEventListener('input',()=>{P.store();});$('sB').addEventListener('blur',()=>P.render());$('sT').addEventListener('blur',()=>P.render());
