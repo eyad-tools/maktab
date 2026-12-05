@@ -10,7 +10,7 @@ A free, open-source Office-style suite that runs entirely in your browser: **Wri
 |---|---|---|---|
 | Writer (Word-like) | bold, italic, underline, headings, lists, colours, alignment, tables, images, RTL/LTR per paragraph | .docx, .html, .txt | .docx, .html, print to PDF |
 | Sheets (Excel-like) | grid, cell styling (bold, italic, text and fill colour, alignment, borders, number formats; select a range with shift+click), charts (bar, line, pie; PNG export), formulas (`+ - * / ^`, `SUM AVERAGE MIN MAX COUNT IF ROUND ABS CONCAT`, ranges), RTL sheet | .xlsx, .xls, .csv, .ods | .xlsx (with formulas), .csv |
-| Slides (PowerPoint-like) | title and bullet text, shapes (rectangle, ellipse, arrow, text box; drag, resize, fill), background and text colour, image, RTL, reorder, present mode | .pptx (text only) | .pptx, shapes included |
+| Slides (PowerPoint-like) | title and bullet text, shapes (rectangle, ellipse, arrow, text box; drag, resize, fill), background and text colour, image, RTL, reorder, present mode | .pptx (text and basic shapes) | .pptx, shapes included |
 
 Interface language: English or Arabic.
 
